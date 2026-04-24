@@ -104,7 +104,7 @@ export function AiPanel({
         <div className="flex flex-1 flex-col">
           <ScrollArea className="flex-1 p-4">
             {summary ? (
-              <div className="prose prose-sm max-w-none whitespace-pre-wrap text-sm leading-relaxed">
+              <div className="prose prose-sm max-w-none whitespace-pre-wrap break-words text-sm leading-relaxed [overflow-wrap:anywhere]">
                 {summary}
               </div>
             ) : (
@@ -139,7 +139,7 @@ export function AiPanel({
               {messages.map((m, i) => (
                 <div
                   key={i}
-                  className={`max-w-[90%] rounded-lg px-3 py-2 text-sm ${
+                  className={`max-w-[90%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg px-3 py-2 text-sm ${
                     m.role === "user"
                       ? "ml-auto bg-primary text-primary-foreground"
                       : "bg-secondary text-secondary-foreground"
