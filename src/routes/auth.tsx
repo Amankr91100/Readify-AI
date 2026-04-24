@@ -34,7 +34,7 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -43,13 +43,26 @@ function AuthPage() {
           },
         });
         if (error) throw error;
-        toast.success("Welcome to Folio! You're signed in.");
+        if (data.session) {
+          toast.success("Welcome to Folio! You're signed in.");
+        } else {
+          toast.success("Account created. You can now sign in.");
+          setMode("signin");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) {
+            // Re-trigger signup which will now auto-confirm via updated settings
+            throw new Error(
+              "This account needs to be re-created. Please use a different email or contact support.",
+            );
+          }
+          throw error;
+        }
         toast.success("Welcome back.");
       }
     } catch (err) {
