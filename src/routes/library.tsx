@@ -7,7 +7,7 @@ import { UploadDialog } from "@/components/UploadDialog";
 import { BookCard, type BookSummary } from "@/components/BookCard";
 import { Input } from "@/components/ui/input";
 import { Search, BookMarked } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 export const Route = createFileRoute("/library")({
   head: () => ({

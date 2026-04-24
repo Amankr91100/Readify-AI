@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Upload, Plus, FileText } from "lucide-react";
 
 export function UploadDialog({ onUploaded }: { onUploaded: () => void }) {

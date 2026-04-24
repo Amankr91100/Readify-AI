@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { BookOpen } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { BookOpen, Sparkles, MessageSquareText, Library } from "lucide-react";
 
 export const Route = createFileRoute("/")({
