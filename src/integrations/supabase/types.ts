@@ -14,7 +14,125 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bookmarks: {
+        Row: {
+          book_id: string
+          created_at: string
+          id: string
+          note: string | null
+          page: number
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          page: number
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          page?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookmarks_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      books: {
+        Row: {
+          ai_summary: string | null
+          author: string | null
+          category: string | null
+          cover_url: string | null
+          created_at: string
+          current_page: number
+          description: string | null
+          file_path: string
+          file_size: number | null
+          id: string
+          last_read_at: string | null
+          progress: number
+          tags: string[] | null
+          title: string
+          total_pages: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_summary?: string | null
+          author?: string | null
+          category?: string | null
+          cover_url?: string | null
+          created_at?: string
+          current_page?: number
+          description?: string | null
+          file_path: string
+          file_size?: number | null
+          id?: string
+          last_read_at?: string | null
+          progress?: number
+          tags?: string[] | null
+          title: string
+          total_pages?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_summary?: string | null
+          author?: string | null
+          category?: string | null
+          cover_url?: string | null
+          created_at?: string
+          current_page?: number
+          description?: string | null
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          last_read_at?: string | null
+          progress?: number
+          tags?: string[] | null
+          title?: string
+          total_pages?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
