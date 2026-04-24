@@ -35,10 +35,14 @@ export const Route = createRootRoute({
       { name: "description", content: "Upload, organize, and read your e-books with AI summaries, chat-with-book, and beautiful library design." },
       { name: "author", content: "Folio" },
       { property: "og:title", content: "Folio — Your intelligent reading library" },
-      { property: "og:description", content: "Upload, organize, and read your e-books with AI summaries and chat." },
+      { property: "og:description", content: "Upload, organize, and read your e-books with AI summaries, chat-with-book, and beautiful library design." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Folio — Your intelligent reading library" },
+      { name: "twitter:description", content: "Upload, organize, and read your e-books with AI summaries, chat-with-book, and beautiful library design." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/e30e6f96-e71e-4027-9e87-75bdb98b0c69/id-preview-9da2b7b3--c9d6c91d-15a5-4f76-8978-787d4ab5e610.lovable.app-1777015750341.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/e30e6f96-e71e-4027-9e87-75bdb98b0c69/id-preview-9da2b7b3--c9d6c91d-15a5-4f76-8978-787d4ab5e610.lovable.app-1777015750341.png" },
     ],
     links: [
       {
