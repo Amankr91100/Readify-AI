@@ -1,0 +1,4 @@
+project_id = "ijntxsaegzuyujtlpqlc"
+
+[functions.book-ai]
+verify_jwt = true
