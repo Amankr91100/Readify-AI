@@ -77,6 +77,7 @@ export function DiscoverBooks() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let cancelled = false;
 
     (async () => {
       try {
@@ -86,6 +87,7 @@ export function DiscoverBooks() {
         const results = await Promise.all(
           CATEGORIES.map((c) => fetchCategory(c, controller.signal)),
         );
+        if (cancelled) return;
         // Combine, then group by category using reduce.
         const all = results.flat();
         const groups = all.reduce<Record<string, Book[]>>((acc, b) => {
@@ -94,14 +96,20 @@ export function DiscoverBooks() {
         }, {});
         setGrouped(groups);
       } catch (e) {
-        if ((e as Error).name === "AbortError") return;
+        const err = e as Error;
+        // Ignore aborts (StrictMode double-mount, unmount, etc.)
+        if (err.name === "AbortError" || /abort/i.test(err.message)) return;
+        if (cancelled) return;
         setError((e as Error).message || "Could not load books.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
 
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, []);
 
   if (loading) {
