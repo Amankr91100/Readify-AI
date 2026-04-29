@@ -59,15 +59,48 @@ function normalize(item: GoogleBook, category: Category): Book {
   };
 }
 
-/** Fetch one category from the Google Books API. */
+/** Sleep helper that respects abort. */
+function sleep(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(t);
+      reject(new DOMException("aborted", "AbortError"));
+    });
+  });
+}
+
+/**
+ * Fetch one category from the Google Books API with retries.
+ * The public endpoint is shared and frequently returns 429 — retry with backoff
+ * and never throw, so one failed category doesn't break the whole section.
+ */
 async function fetchCategory(cat: Category, signal: AbortSignal): Promise<Book[]> {
   const url = `https://www.googleapis.com/books/v1/volumes?q=subject:${encodeURIComponent(
     cat,
   )}&maxResults=12&printType=books`;
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`Failed to fetch "${cat}" (${res.status})`);
-  const data = (await res.json()) as { items?: GoogleBook[] };
-  return (data.items ?? []).map((it) => normalize(it, cat));
+
+  const delays = [0, 600, 1500]; // 3 attempts, exponential-ish backoff
+  for (let i = 0; i < delays.length; i++) {
+    if (delays[i] > 0) await sleep(delays[i], signal);
+    try {
+      const res = await fetch(url, { signal });
+      if (res.ok) {
+        const data = (await res.json()) as { items?: GoogleBook[] };
+        return (data.items ?? []).map((it) => normalize(it, cat));
+      }
+      // Only retry on rate-limit / transient server errors.
+      if (res.status !== 429 && res.status < 500) {
+        console.warn(`Discover: "${cat}" returned ${res.status}`);
+        return [];
+      }
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+      // Network blip — let the loop retry
+    }
+  }
+  console.warn(`Discover: "${cat}" exhausted retries (likely rate-limited)`);
+  return [];
 }
 
 export function DiscoverBooks() {
@@ -83,10 +116,11 @@ export function DiscoverBooks() {
       try {
         setLoading(true);
         setError(null);
-        // Fetch all categories in parallel for speed.
-        const results = await Promise.all(
-          CATEGORIES.map((c) => fetchCategory(c, controller.signal)),
-        );
+        // Fetch sequentially with a small gap to avoid tripping the public quota.
+        const results: Book[][] = [];
+        for (const c of CATEGORIES) {
+          results.push(await fetchCategory(c, controller.signal));
+        }
         if (cancelled) return;
         // Combine, then group by category using reduce.
         const all = results.flat();
@@ -95,6 +129,11 @@ export function DiscoverBooks() {
           return acc;
         }, {});
         setGrouped(groups);
+        if (all.length === 0) {
+          setError(
+            "The public book catalogue is busy right now (rate-limited). Please try again in a minute.",
+          );
+        }
       } catch (e) {
         const err = e as Error;
         // Ignore aborts (StrictMode double-mount, unmount, etc.)
