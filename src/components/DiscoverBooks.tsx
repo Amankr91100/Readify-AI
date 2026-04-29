@@ -1,0 +1,220 @@
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
+import { BookOpen, Download, Loader2, AlertCircle, Sparkles } from "lucide-react";
+
+/**
+ * DiscoverBooks
+ * Fetches books from the public Google Books API across multiple categories,
+ * groups them, and lets the user open or download (PDF/EPUB when available)
+ * directly from the library — no need to leave the app.
+ */
+
+const CATEGORIES = ["programming", "self-help", "fantasy", "science"] as const;
+type Category = (typeof CATEGORIES)[number];
+
+type GoogleBook = {
+  id: string;
+  volumeInfo: {
+    title: string;
+    authors?: string[];
+    imageLinks?: { thumbnail?: string; smallThumbnail?: string };
+    infoLink?: string;
+    previewLink?: string;
+    canonicalVolumeLink?: string;
+  };
+  accessInfo?: {
+    pdf?: { isAvailable?: boolean; downloadLink?: string; acsTokenLink?: string };
+    epub?: { isAvailable?: boolean; downloadLink?: string; acsTokenLink?: string };
+    webReaderLink?: string;
+  };
+};
+
+type Book = {
+  id: string;
+  title: string;
+  author: string;
+  thumbnail: string;
+  readerLink: string;
+  downloadLink: string | null;
+  category: Category;
+};
+
+/** Normalize a Google Books API volume into the shape we render. */
+function normalize(item: GoogleBook, category: Category): Book {
+  const v = item.volumeInfo ?? ({} as GoogleBook["volumeInfo"]);
+  const a = item.accessInfo ?? {};
+  // Prefer https for thumbnails (Google sometimes returns http).
+  const rawThumb = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || "";
+  const thumbnail = rawThumb.replace(/^http:/, "https:");
+  const pdf = a.pdf?.isAvailable ? a.pdf?.downloadLink ?? null : null;
+  const epub = a.epub?.isAvailable ? a.epub?.downloadLink ?? null : null;
+  return {
+    id: item.id,
+    title: v.title || "Untitled",
+    author: v.authors?.join(", ") || "Unknown author",
+    thumbnail,
+    readerLink: a.webReaderLink || v.previewLink || v.infoLink || v.canonicalVolumeLink || "#",
+    downloadLink: pdf || epub,
+    category,
+  };
+}
+
+/** Fetch one category from the Google Books API. */
+async function fetchCategory(cat: Category, signal: AbortSignal): Promise<Book[]> {
+  const url = `https://www.googleapis.com/books/v1/volumes?q=subject:${encodeURIComponent(
+    cat,
+  )}&maxResults=12&printType=books`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Failed to fetch "${cat}" (${res.status})`);
+  const data = (await res.json()) as { items?: GoogleBook[] };
+  return (data.items ?? []).map((it) => normalize(it, cat));
+}
+
+export function DiscoverBooks() {
+  const [grouped, setGrouped] = useState<Record<string, Book[]>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    (async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        // Fetch all categories in parallel for speed.
+        const results = await Promise.all(
+          CATEGORIES.map((c) => fetchCategory(c, controller.signal)),
+        );
+        // Combine, then group by category using reduce.
+        const all = results.flat();
+        const groups = all.reduce<Record<string, Book[]>>((acc, b) => {
+          (acc[b.category] ||= []).push(b);
+          return acc;
+        }, {});
+        setGrouped(groups);
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+        setError((e as Error).message || "Could not load books.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+
+    return () => controller.abort();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="mt-12 flex items-center gap-3 rounded-2xl border border-dashed border-border bg-card/40 px-6 py-10 text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        Discovering books across the catalogue…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mt-12 flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 px-6 py-6 text-sm text-destructive">
+        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+        <div>
+          <p className="font-medium">Couldn't reach the catalogue</p>
+          <p className="mt-1 opacity-80">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const categories = Object.keys(grouped);
+  if (categories.length === 0) return null;
+
+  return (
+    <section className="mt-16">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-sm uppercase tracking-widest text-muted-foreground">
+            Discover
+          </p>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">
+            Fresh from the catalogue
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Browse curated picks across categories. Read or download without leaving Folio.
+          </p>
+        </div>
+        <Sparkles className="h-5 w-5 text-[var(--gold)]" />
+      </div>
+
+      <div className="space-y-12">
+        {categories.map((cat) => (
+          <div key={cat}>
+            <div className="mb-4 flex items-baseline gap-3">
+              <h3 className="font-display text-2xl capitalize">{cat}</h3>
+              <span className="text-xs text-muted-foreground">
+                {grouped[cat].length} books
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {grouped[cat].map((book, i) => (
+                <DiscoverCard key={book.id} book={book} index={i} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DiscoverCard({ book, index }: { book: Book; index: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index * 0.03, 0.3) }}
+      className="group flex flex-col"
+    >
+      <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-secondary shelf-shadow">
+        {book.thumbnail ? (
+          <img
+            src={book.thumbnail}
+            alt={book.title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs text-muted-foreground">
+            {book.title}
+          </div>
+        )}
+
+        <div className="absolute inset-0 flex items-end justify-center gap-2 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100">
+          <a
+            href={book.readerLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-[var(--gold)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:brightness-95"
+          >
+            <BookOpen className="h-3.5 w-3.5" /> Read
+          </a>
+          {book.downloadLink ? (
+            <a
+              href={book.downloadLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-white/20"
+            >
+              <Download className="h-3.5 w-3.5" /> Get
+            </a>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-2 px-0.5">
+        <div className="line-clamp-2 text-sm font-medium leading-snug">{book.title}</div>
+        <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+          {book.author}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
