@@ -250,16 +250,21 @@ function DiscoverCard({ book, index }: { book: Book; index: number }) {
           >
             <BookOpen className="h-3.5 w-3.5" /> Read
           </a>
-          {book.downloadLink ? (
-            <a
-              href={book.downloadLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-white/20"
-            >
-              <Download className="h-3.5 w-3.5" /> Get
-            </a>
-          ) : null}
+          <a
+            href={book.downloadLink ?? "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            download={book.downloadKind !== "store" ? `${book.title}.${book.downloadKind}` : undefined}
+            title={
+              book.downloadKind === "store"
+                ? "No free file — opens Google Play Books to download"
+                : `Download ${book.downloadKind.toUpperCase()}`
+            }
+            className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-white/20"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {book.downloadKind === "store" ? "Get" : "Download"}
+          </a>
         </div>
       </div>
       <div className="mt-2 px-0.5">
@@ -267,6 +272,16 @@ function DiscoverCard({ book, index }: { book: Book; index: number }) {
         <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
           {book.author}
         </div>
+        <a
+          href={book.downloadLink ?? "#"}
+          target="_blank"
+          rel="noopener noreferrer"
+          download={book.downloadKind !== "store" ? `${book.title}.${book.downloadKind}` : undefined}
+          className="mt-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <Download className="h-3 w-3" />
+          {book.downloadKind === "store" ? "Get on Google Play" : `Download ${book.downloadKind.toUpperCase()}`}
+        </a>
       </div>
     </motion.div>
   );
