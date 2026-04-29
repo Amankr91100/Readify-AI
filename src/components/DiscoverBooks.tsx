@@ -36,6 +36,7 @@ type Book = {
   thumbnail: string;
   readerLink: string;
   downloadLink: string | null;
+  downloadKind: "pdf" | "epub" | "store";
   category: Category;
 };
 
@@ -48,13 +49,18 @@ function normalize(item: GoogleBook, category: Category): Book {
   const thumbnail = rawThumb.replace(/^http:/, "https:");
   const pdf = a.pdf?.isAvailable ? a.pdf?.downloadLink ?? null : null;
   const epub = a.epub?.isAvailable ? a.epub?.downloadLink ?? null : null;
+  const free = pdf || epub;
+  // Fallback: send users to Google Play Books store page where they can
+  // purchase / download the title officially when no free file exists.
+  const storeLink = `https://play.google.com/store/books/details?id=${item.id}`;
   return {
     id: item.id,
     title: v.title || "Untitled",
     author: v.authors?.join(", ") || "Unknown author",
     thumbnail,
     readerLink: a.webReaderLink || v.previewLink || v.infoLink || v.canonicalVolumeLink || "#",
-    downloadLink: pdf || epub,
+    downloadLink: free || storeLink,
+    downloadKind: pdf ? "pdf" : epub ? "epub" : "store",
     category,
   };
 }
