@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { AppHeader } from "@/components/AppHeader";
 import { UploadDialog } from "@/components/UploadDialog";
 import { BookCard, type BookSummary } from "@/components/BookCard";
+import { DiscoverBooks } from "@/components/DiscoverBooks";
 import { Input } from "@/components/ui/input";
 import { Search, BookMarked } from "lucide-react";
 import { motion } from "motion/react";
@@ -130,6 +131,8 @@ function LibraryPage() {
             ))}
           </div>
         )}
+
+        <DiscoverBooks />
       </main>
     </div>
   );
