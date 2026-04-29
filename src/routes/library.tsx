@@ -33,7 +33,7 @@ function LibraryPage() {
     setFetching(true);
     const { data, error } = await supabase
       .from("books")
-      .select("id,title,author,category,progress,ai_summary,created_at")
+      .select("id,title,author,category,progress,ai_summary,file_path,created_at")
       .order("created_at", { ascending: false });
     if (!error && data) setBooks(data as BookSummary[]);
     setFetching(false);
